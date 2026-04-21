@@ -1,0 +1,19 @@
+# Archivos generados por el test (contienen material sensible / efimero)
+privada.txt
+publica.txt
+firma.txt
+mensaje.txt
+mensaje_alterado.txt
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Editores
+.vscode/
+.idea/
+*.swp
+.DS_Store
