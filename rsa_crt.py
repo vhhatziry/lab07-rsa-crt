@@ -51,7 +51,7 @@ def generar_claves_rsa_crt(bits_modulo=1024,
     Si n debe tener 1024 bits, entonces p y q deben tener 512 bits cada uno
     (p.bit_length() + q.bit_length() == 1024).
 
-    La llave privada guarda:  n, e, d, p, q, dp, dq, qinv
+    La llave privada guarda:  p, q, dp, dq, qinv
     La llave publica guarda:  n, e
     Ambas se almacenan codificadas en base64 en archivos de texto distintos.
     """
@@ -78,8 +78,7 @@ def generar_claves_rsa_crt(bits_modulo=1024,
     dq = d % (q - 1)
     qinv = pow(q, -1, p)
 
-    privada = {"n": n, "e": e, "d": d,
-               "p": p, "q": q,
+    privada = {"p": p, "q": q,
                "dp": dp, "dq": dq, "qinv": qinv}
     publica = {"n": n, "e": e}
 
@@ -101,7 +100,7 @@ def firmar(archivo_mensaje, archivo_privada):
             s1   = h^dp mod p
             s2   = h^dq mod q
             u    = qinv * (s1 - s2) mod p
-            s    = (s2 + u*q) mod n
+            s    = s2 + u*q
       4) Devolver s codificada en base64.
     """
     with open(archivo_mensaje, "rb") as f:
@@ -109,18 +108,19 @@ def firmar(archivo_mensaje, archivo_privada):
     h = int.from_bytes(hashlib.sha256(M).digest(), "big")
 
     priv = _cargar_b64(archivo_privada)
-    n    = priv["n"]
     p    = priv["p"]
     q    = priv["q"]
     dp   = priv["dp"]
     dq   = priv["dq"]
     qinv = priv["qinv"]
 
+    n = p * q
+
     # Firma via Teorema Chino del Residuo (CRT)
     s1 = pow(h, dp, p)
     s2 = pow(h, dq, q)
     u  = (qinv * (s1 - s2)) % p
-    s  = (s2 + u * q) % n
+    s  = s2 + (u * q)
 
     num_bytes = (n.bit_length() + 7) // 8
     firma_bytes = s.to_bytes(num_bytes, "big")

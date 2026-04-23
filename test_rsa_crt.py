@@ -9,60 +9,105 @@ Simula el flujo completo:
     invalide la firma.
 """
 
+import os
+import sys
 from rsa_crt import generar_claves_rsa_crt, firmar, verificar
 
-
-def main():
+def mostrar_menu():
     print("=" * 60)
     print(" Practica 07: Firma RSA schoolbook con CRT ")
     print("=" * 60)
+    print("1. Generar nuevo par de llaves (1024 bits)")
+    print("2. Firmar un archivo")
+    print("3. Verificar la firma de un archivo")
+    print("4. Salir")
+    print("-" * 60)
 
-    # --- 1) Generar las llaves del estudiante A ---
-    print("\n[1] Generando par de llaves RSA (n = 1024 bits)...")
-    priv, pub = generar_claves_rsa_crt(
-        bits_modulo=1024,
-        archivo_privada="privada.txt",
-        archivo_publica="publica.txt",
-    )
-    print(f"    n tiene {priv['n'].bit_length()} bits")
-    print(f"    p tiene {priv['p'].bit_length()} bits")
-    print(f"    q tiene {priv['q'].bit_length()} bits")
-    print(f"    e = {priv['e']}")
-    print("    Llave privada -> privada.txt (base64)")
-    print("    Llave publica -> publica.txt (base64)")
+def main():
+    while True:
+        mostrar_menu()
+        opcion = input("Selecciona una opción: ")
 
-    # --- 2) Crear un mensaje y firmarlo ---
-    mensaje = "Hola, soy el estudiante A y esta es mi firma digital."
-    with open("mensaje.txt", "w", encoding="utf-8") as f:
-        f.write(mensaje)
+        if opcion == "1":
+            print("\n[1] Generando par de llaves RSA (n = 1024 bits)...")
+            priv, pub = generar_claves_rsa_crt(
+                bits_modulo=1024,
+                archivo_privada="privada.txt",
+                archivo_publica="publica.txt",
+            )
+            print(f"    n tiene {pub['n'].bit_length()} bits")
+            print(f"    p tiene {priv['p'].bit_length()} bits")
+            print(f"    q tiene {priv['q'].bit_length()} bits")
+            print(f"    e = {pub['e']}")
+            print("    Llaves generadas exitosamente.")
+            print("    Llave privada -> privada.txt (base64)")
+            print("    Llave publica -> publica.txt (base64)")
 
-    print("\n[2] Firmando mensaje.txt ...")
-    firma_b64 = firmar("mensaje.txt", "privada.txt")
-    print("    Firma (base64):")
-    print("    " + firma_b64)
+        elif opcion == "2":
+            archivo = input("\nNombre del archivo a firmar: ")
+            if not archivo.lower().endswith(".txt"):
+                archivo += ".txt"
+            if not os.path.exists(archivo):
+                print(f"El archivo '{archivo}' no existe.")
+                continue
 
-    # Guardamos la firma a archivo para simular el envio
-    with open("firma.txt", "w", encoding="ascii") as f:
-        f.write(firma_b64)
+            print(f"Firmando '{archivo}'...")
+            try:
+                firma_b64 = firmar(archivo, "privada.txt")
+                nombre_base = os.path.splitext(archivo)[0]
+                archivo_firma = f"{nombre_base}_firma.txt"
+                with open(archivo_firma, "w", encoding="ascii") as f:
+                    f.write(firma_b64)
+                print(f"Firma generada y guardada en: {archivo_firma}")
+                print(f"Firma (Base64):")
+                print("   " + firma_b64)
+            except FileNotFoundError:
+                print(" Error: No se encontró 'privada.txt'. Primero genera las llaves (Opción 1).")
 
-    # --- 3) Estudiante B verifica ---
-    print("\n[3] Verificando firma con la llave publica...")
-    with open("firma.txt", "r", encoding="ascii") as f:
-        firma_recibida = f.read().strip()
+        elif opcion == "3":
+            archivo = input("\nNombre del archivo verificar: ")
+            archivo_firma = input("Nombre del archivo de firma: ")
+            archivo_publica = input("Nombre del archivo de la llave publica: ")
 
-    ok = verificar("mensaje.txt", "publica.txt", firma_recibida)
-    print(f"    Resultado: {'VALIDA' if ok else 'INVALIDA'}")
+            if not archivo.lower().endswith(".txt"): archivo += ".txt"
+            if not archivo_firma.lower().endswith(".txt"): archivo_firma += ".txt"
+            if not archivo_publica.lower().endswith(".txt"): archivo_publica += ".txt"
+            
+            if not os.path.exists(archivo):
+                print(f" Error: El archivo '{archivo}' no existe.")
+                continue
+                
+            if not os.path.exists(archivo_firma):
+                print(f" Error: El archivo de firma '{archivo_firma}' no existe.")
+                continue
 
-    # --- 4) Prueba negativa: mensaje alterado ---
-    print("\n[4] Prueba negativa: alteramos el mensaje y re-verificamos...")
-    with open("mensaje_alterado.txt", "w", encoding="utf-8") as f:
-        f.write(mensaje + " (alterado)")
+            if not os.path.exists(archivo_publica):
+                print(f" Error: El archivo de llave publica '{archivo_publica}' no existe.")
+                continue
+                
+            try:
+                with open(archivo_firma, "r", encoding="ascii") as f:
+                    firma_recibida = f.read().strip()
+                
+                print(f"Verificando integridad de '{archivo}'...")
+                
+                ok = verificar(archivo, archivo_publica, firma_recibida)
+                
+                if ok:
+                    print(" RESULTADO: Firma VÁLIDA.")
+                else:
+                    print(" RESULTADO: Firma INVÁLIDA. El contenido ha sido alterado.")
+            
+            except FileNotFoundError:
+                print(" Error: No se encontró 'publica.txt'.")
+            except Exception as e:
+                print(f" Ocurrió un error inesperado: {e}")
 
-    ok2 = verificar("mensaje_alterado.txt", "publica.txt", firma_recibida)
-    print(f"    Resultado: {'VALIDA' if ok2 else 'INVALIDA (correcto)'}")
-
-    print("\nListo.")
-
+        elif opcion == "4":
+            print("Saliendo de la práctica...")
+            break
+        else:
+            print(" Opción no válida. Intenta de nuevo.")
 
 if __name__ == "__main__":
     main()
